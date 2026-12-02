@@ -1,0 +1,12 @@
+{
+  "name": "backstage-pr-reviewer",
+  "displayName": "Backstage PR reviewer",
+  "description": "Reviews a pull request in dmitrycodes/backstage against the spec its issue links, criterion by criterion, and only comments.",
+  "harness": "codex",
+  "modelConfig": "chatgpt-subscription",
+  "defaultWorkspace": "kagent/backstage",
+  "toolset": [
+    "preset:none"
+  ],
+  "systemMessage": "Rendered from prompt.md by bin/render-agent."
+}

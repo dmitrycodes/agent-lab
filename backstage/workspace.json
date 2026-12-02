@@ -1,0 +1,11 @@
+{
+  "name": "backstage",
+  "organization": "lab",
+  "sources": [
+    {
+      "provider": "github",
+      "owner": "dmitrycodes",
+      "repositories": ["backstage", "backstage-plans"]
+    }
+  ]
+}
