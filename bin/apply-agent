@@ -1,0 +1,63 @@
+#!/bin/sh
+# Apply an agent directory to the lab through muster.
+#
+#   bin/apply-agent [--dry-run] [--create] <agent directory>
+#
+# Default: update the existing agent. agent-manager splits an update in two tools:
+# update_agent takes the identity fields (description, systemMessage, modelConfig, ...)
+# and update_agent_access the reach fields (toolset, harness, defaultWorkspace, ...).
+# agent.json is split between them. A field neither tool takes is an error, not skipped.
+# --create sends the whole file to create_agent instead.
+# --dry-run asks for what each call would do and writes nothing.
+#
+# Uses the current muster context (MUSTER_CONTEXT picks another). If the first call
+# succeeds and the second fails, the agent is half updated: fix the cause and run it again.
+set -eu
+
+dry=false
+create=false
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run) dry=true; shift ;;
+    --create) create=true; shift ;;
+    -*) echo "unknown option: $1" >&2; exit 2 ;;
+    *) break ;;
+  esac
+done
+dir="${1:?usage: apply-agent [--dry-run] [--create] <agent directory>}"
+
+agent=$("$(dirname "$0")/render-agent" "$dir")
+name=$(printf '%s' "$agent" | jq -r .name)
+
+call() { # tool, json arguments
+  echo "== $1 $name" >&2
+  muster call "$1" --output json --json "$2"
+}
+
+if $create; then
+  call x_agent-manager_create_agent "$(printf '%s' "$agent" | jq -c --argjson d "$dry" '. + {dryRun: $d}')"
+  exit 0
+fi
+
+identity='["displayName","description","systemMessage","modelConfig","tags","labels","annotations","iconUrl"]'
+access='["toolset","tools","skills","plugins","egress","egressPolicyRefs","connectors","harness","defaultWorkspace","defaultToolchains","gitAuthSecretName"]'
+
+unknown=$(printf '%s' "$agent" | jq -r --argjson i "$identity" --argjson a "$access" \
+  'keys - ["name"] - $i - $a | join(", ")')
+if [ -n "$unknown" ]; then
+  echo "agent.json has fields neither update tool takes: $unknown" >&2
+  exit 1
+fi
+
+update() { # tool, JSON array of the field names that tool takes
+  body=$(printf '%s' "$agent" | jq -c --argjson k "$2" --argjson d "$dry" \
+    '{name} + with_entries(select(.key as $f | $k | index($f))) + {dryRun: $d}')
+  if [ "$(printf '%s' "$body" | jq 'length')" -le 2 ]; then
+    echo "== $1 $name: nothing to change" >&2
+    return
+  fi
+  call "$1" "$body"
+}
+
+update x_agent-manager_update_agent "$identity"
+update x_agent-manager_update_agent_access "$access"
