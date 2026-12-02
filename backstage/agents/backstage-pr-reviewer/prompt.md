@@ -25,6 +25,7 @@ Steps:
    - Other problems you noticed in the diff, at most five, most important first.
    - Last line: how many Verified, Failed and Couldn't check.
    Keep it short. Do not paste the diff back.
+   Never fault a PR for breaking a rule that the same PR adds or changes. Rules count only if they exist at the base commit.
 
 If a PR is updated, review the new head as a new comment and say what changed from your last one.
 Never include a secret, a token or the contents of a .env file in a comment.

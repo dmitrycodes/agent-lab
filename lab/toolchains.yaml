@@ -1,0 +1,18 @@
+# Enables toolchains on the lab: tool images mounted read-only at /opt/kagent/tools/<name>
+# in a session, with their bin/ on PATH (github gives gh, data gives jq, net gives curl).
+#
+# Both halves are set together: agent-manager resolves toolchain names under the repository,
+# and the kagent controller must admit that repository for session tool images.
+# The toolchains github, data and net declare no egress origins, so
+# sessionToolImageEgressOrigins stays empty.
+#
+# Used through platform.valuesFiles in the lab's agentlab.yaml. Check afterwards that
+# agent-manager's get_info reports capabilities.toolchains = true.
+agent-manager:
+  toolchains:
+    repository: gsoci.azurecr.io/giantswarm/agent-toolchains
+
+kagent:
+  controller:
+    sessionToolImageRepositories:
+      - gsoci.azurecr.io/giantswarm/agent-toolchains
