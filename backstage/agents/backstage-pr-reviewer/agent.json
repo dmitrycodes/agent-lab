@@ -5,6 +5,7 @@
   "harness": "codex",
   "modelConfig": "chatgpt-subscription",
   "defaultWorkspace": "kagent/backstage",
+  "defaultToolchains": ["github", "data"],
   "toolset": [
     "preset:none"
   ],
